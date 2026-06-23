@@ -46,10 +46,12 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Setup Rust
-      uses: dtolnay/rust-toolchain@stable
+    # eBPF build needs nightly + rust-src + llvm-tools + bpf-linker
+    # (mirrors RustiFlow/.github/workflows/rust.yml).
+    - name: Setup nightly Rust
+      uses: dtolnay/rust-toolchain@nightly
       with:
-        targets: x86_64-unknown-linux-musl
+        components: rust-src, llvm-tools-preview, clippy
 
     - name: Cache Rust dependencies
       uses: Swatinem/rust-cache@v2
@@ -61,22 +63,29 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y libpcap-dev
 
-    - name: Build RustiFlow
+    - name: Install bpf-linker
+      run: cargo install bpf-linker
+
+    - name: Build eBPF programs
       run: |
         cd RustiFlow
-        cargo build --release 2>&1 | tee build.log
-        if grep -i "error" build.log; then echo "Build failed"; exit 1; fi
+        cargo xtask ebpf-ipv4
+        cargo xtask ebpf-ipv6
+
+    - name: Build userspace
+      run: |
+        cd RustiFlow
+        cargo build --release
 
     - name: Run RustiFlow tests
       run: |
         cd RustiFlow
-        cargo test --lib --release 2>&1 | tee test.log
-        if grep -i "FAILED" test.log; then echo "Tests failed"; exit 1; fi
+        cargo test --lib
 
     - name: Lint with Clippy
       run: |
         cd RustiFlow
-        cargo clippy --all-targets --all-features -- -D warnings 2>&1 || echo "⚠️ Clippy warnings (non-fatal)"
+        cargo clippy -p rustiflow --all-targets -- -D warnings 2>&1 || echo "⚠️ Clippy warnings (non-fatal)"
 
   # Job 3: Submodule Python syntax + lint (sec-testbed, CBR_Research)
   submodule-python:
