@@ -1,10 +1,10 @@
 [submodule "RustiFlow"]
 	path = RustiFlow
-	url = git@github.com:rafifmalikdzaki/RustiFlow.git
+	url = https://github.com/rafifmalikdzaki/RustiFlow.git
 [submodule "sec-testbed"]
 	path = sec-testbed
-	url = git@github.com:rafifmalikdzaki/sec-testbed-tesis.git
+	url = https://github.com/rafifmalikdzaki/sec-testbed-tesis.git
 	branch = master
 [submodule "CBR_Research"]
 	path = CBR_Research
-	url = git@github.com:rafifmalikdzaki/cbr2-project.git
+	url = https://github.com/rafifmalikdzaki/cbr2-distributed-inference.git

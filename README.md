@@ -68,10 +68,10 @@ guides (experiment framework, result tracking, troubleshooting).
 
 ## Submodules
 
-The three forks live under `rafifmalikdzaki` with the original projects kept as `upstream`:
+The submodules live under `rafifmalikdzaki` (all public, HTTPS — clone needs no auth):
 
-| Submodule | Fork | Upstream |
+| Submodule | Repo | Origin |
 |---|---|---|
-| RustiFlow | rafifmalikdzaki/RustiFlow | idlab-discover/RustiFlow |
-| sec-testbed | rafifmalikdzaki/sec-testbed-tesis | abazh/sec-testbed |
-| CBR_Research | rafifmalikdzaki/cbr2-project | Lab-ICN/cbr2-project |
+| RustiFlow | rafifmalikdzaki/RustiFlow | fork of idlab-discover/RustiFlow |
+| sec-testbed | rafifmalikdzaki/sec-testbed-tesis | fork of abazh/sec-testbed |
+| CBR_Research | rafifmalikdzaki/cbr2-distributed-inference | standalone (was Lab-ICN/cbr2-project) |
