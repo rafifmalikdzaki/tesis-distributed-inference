@@ -1,0 +1,69 @@
+# Thesis tcpreplay data-collection stack (single command).
+#
+# One self-contained service running RustiFlow + modular_inference together,
+# reusing the same tested image as sec-testbed/inference. Host networking lets
+# you replay pcaps on the host (loopback) and have RustiFlow capture them
+# directly; predictions land in ./output/ on the host.
+#
+# Usage:
+#   docker compose up -d --build thesis-inference
+#   sudo tcpreplay --intf1=lo --mbps=10 datasets/MQTT-IoT/pcap_files/scan_A.pcap
+#   docker logs -f thesis_inference
+#   tail -f output/predictions.jsonl
+#   make metrics DB=output/results.db
+#
+# Stop:
+#   docker compose down
+#
+# See docs/TCPREPLAY_DATA_COLLECTION.md for the full runbook (all 3 paths).
+
+services:
+  thesis-inference:
+    build:
+      context: .
+      dockerfile: sec-testbed/inference/Dockerfile.prebuilt
+    container_name: thesis_inference
+    hostname: thesis-inference
+    # Host networking: RustiFlow inside the container captures traffic replayed
+    # on the host's interface (default: loopback).
+    network_mode: host
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - SYS_ADMIN
+    environment:
+      - INFERENCE_IPC_MODE=csv                 # rustiflow → /shared/flows.csv → python csv ingester (zmq output not built into binary)
+      # Set INFERENCE_PCAP to a /datasets/... path to run offline pcap mode
+      # (deterministic, no tc/eBPF attach needed). Unset = realtime capture.
+      - INFERENCE_PCAP=${INFERENCE_PCAP:-/datasets/MQTT-IoT/pcap_files/scan_A.pcap}
+      - INFERENCE_FEATURE_SET=cic
+      - INFERENCE_MODEL_NAME=${INFERENCE_MODEL_NAME:-xgboost_cic}
+      - INFERENCE_MODEL_TYPE=${INFERENCE_MODEL_TYPE:-xgboost}
+      - CAPTURE_INTERFACE=${CAPTURE_INTERFACE:-lo}
+      - INFERENCE_ACTIVE_TIMEOUT=${INFERENCE_ACTIVE_TIMEOUT:-60}
+      - INFERENCE_IDLE_TIMEOUT=${INFERENCE_IDLE_TIMEOUT:-10}
+      - INFERENCE_THREADS=${INFERENCE_THREADS:-4}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - RUST_LOG=${RUST_LOG:-info}
+    volumes:
+      # Trained model + .features.json sidecar (read-only)
+      - ./modular_inference/models:/data/models:ro
+      # Predictions + results.db written straight to the host
+      - ./output:/data/inference_results
+      - ./output/docker_logs:/data/inference_logs
+      # PCAPs available inside the container (for in-container replay if desired)
+      - ./datasets:/datasets:ro
+      # eBPF prerequisites
+      - /sys/kernel/debug:/sys/kernel/debug:ro
+      - /lib/modules:/lib/modules:ro
+      # eBPF object files: the host-built rustiflow binary embeds the absolute
+      # host path to its eBPF .o files (CARGO_MANIFEST_DIR), so we mount that
+      # exact path into the container.
+      - ./RustiFlow/target/bpfel-unknown-none/release:/home/dzakirm/Research/tesis-research/RustiFlow/target/bpfel-unknown-none/release:ro
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "/entrypoint.sh", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s

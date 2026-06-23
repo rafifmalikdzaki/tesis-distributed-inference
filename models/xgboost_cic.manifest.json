@@ -1,0 +1,13 @@
+{
+  "feature_set": "cic",
+  "json_path": "/home/dzakirm/Research/tesis-research/sec-testbed/.worktrees/mqtt-iot-impl/data/training_runs/mqtt_poc_run_v4/cic/xgboost_cic.json",
+  "joblib_path": "/home/dzakirm/Research/tesis-research/sec-testbed/.worktrees/mqtt-iot-impl/data/training_runs/mqtt_poc_run_v4/cic/xgboost_cic.joblib",
+  "features_path": "/home/dzakirm/Research/tesis-research/sec-testbed/.worktrees/mqtt-iot-impl/data/training_runs/mqtt_poc_run_v4/cic/xgboost_cic.features.json",
+  "metrics_path": "/home/dzakirm/Research/tesis-research/sec-testbed/.worktrees/mqtt-iot-impl/data/training_runs/mqtt_poc_run_v4/cic/xgboost_cic.metrics.json",
+  "split_meta": {
+    "split_mode": "time",
+    "split_boundary_ts": 1581690556.62708,
+    "train_rows": 20990,
+    "test_rows": 5248
+  }
+}

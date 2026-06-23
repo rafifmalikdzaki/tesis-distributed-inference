@@ -1,0 +1,35 @@
+# Example: Hybrid CBR + XGBoost pipeline
+# Pre-filtering with CBR case-based reasoning, then ML fallback
+# Suitable for: Hybrid reasoning + ML research
+
+name: cbr_xgboost_hybrid
+description: "Hybrid CBR + XGBoost inference pipeline"
+run_id: example_hybrid_001
+
+ingester:
+  type: file
+  file_path: data/flows.jsonl
+  batch_size: 64
+
+preprocessor:
+  type: validator
+  feature_schema: cic_83
+
+reasoning:
+  type: cbr
+  feature_schema: cic_83
+
+inference_model:
+  type: xgboost
+  model_path: models/xgboost_model.pkl
+  feature_schema: cic_83
+
+postprocessor:
+  type: threshold
+  threshold: 0.8
+
+loggers:
+  - type: json
+    output_path: output/predictions_hybrid.jsonl
+  - type: sqlite
+    output_path: output/results.db

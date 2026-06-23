@@ -1,0 +1,33 @@
+# MQTT-IoT POC Inference Configuration
+# Uses newly trained XGBoost model with CIC-83 features
+
+name: mqtt_iot_poc_pipeline
+description: "Inference pipeline for MQTT-IoT POC"
+run_id: mqtt_poc_v4_test
+
+ingester:
+  type: file
+  file_path: data/flows.jsonl
+  batch_size: 64
+
+preprocessor:
+  type: validator
+  feature_schema: cic_83
+
+reasoning:
+  type: noop
+
+inference_model:
+  type: xgboost
+  model_path: modular_inference/models/xgboost_cic.json
+  feature_schema: cic_83
+  confidence_threshold: 0.5
+
+postprocessor:
+  type: passthrough
+
+loggers:
+  - type: json
+    output_path: output/mqtt_poc_predictions.jsonl
+  - type: sqlite
+    output_path: output/mqtt_poc_results.db

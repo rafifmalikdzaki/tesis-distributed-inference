@@ -1,0 +1,13 @@
+{
+  "feature_set": "cic",
+  "metrics": {
+    "precision": 0.6169154228855721,
+    "recall": 1.0,
+    "f1_score": 0.7630769230769231,
+    "true_positive": 1240,
+    "false_positive": 770,
+    "true_negative": 3238,
+    "false_negative": 0,
+    "roc_auc": 0.9148459130126843
+  }
+}

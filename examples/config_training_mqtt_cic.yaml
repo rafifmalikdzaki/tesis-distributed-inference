@@ -1,0 +1,41 @@
+# Training config — MQTT-IoT dataset, CIC feature set, XGBoost, stratified split
+# This config is used as a reference; the actual multi-PCAP run uses:
+#   python3 scripts/train_mqtt_xgboost.py --rustiflow-bin RustiFlow/target/release/rustiflow
+#
+# For a single-PCAP run (e.g., to re-label one scenario):
+#   python3 -m modular_inference.training examples/config_training_mqtt_cic.yaml \
+#       --pcap datasets/MQTT-IoT/pcap_files/sparta.pcap \
+#       --ground-truth datasets/MQTT-IoT/biflow_features/biflow_sparta.csv
+
+name: mqtt_cic_xgboost
+description: "XGBoost on MQTT-IoT dataset, CIC-83 features, stratified split"
+feature_set: cic
+output_dir: output/training/mqtt_cic
+
+extractor:
+  type: rustiflow
+  rustiflow_bin: rustiflow       # override with RustiFlow/target/release/rustiflow if not on PATH
+  active_timeout: 3600
+  idle_timeout: 120
+  skip_if_exists: true           # resume-safe — sparta.pcap is 3.2 GB
+
+labeler:
+  type: biflow                   # 5-tuple-only join; no timestamps required
+
+splitter:
+  type: random                   # stratified random; test set used for TCP replay later
+  test_ratio: 0.2
+  random_state: 42
+
+trainer:
+  type: xgboost
+  n_estimators: 300
+  max_depth: 6
+  learning_rate: 0.05
+  random_state: 42
+
+publisher:
+  destinations:
+    - modular_inference/models   # auto-loaded by the inference pipeline
+    - sec-testbed/data/models    # fallback for legacy docker volume mount
+  publish_mode: copy

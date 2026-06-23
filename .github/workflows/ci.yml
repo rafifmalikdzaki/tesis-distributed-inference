@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  # Job 1: modular_inference — the port's own code (not a submodule)
+  modular-inference:
+    name: modular_inference (Python)
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.11']
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4   # no submodules needed for this job
+
+    - name: Setup Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+
+    - name: Run pytest
+      run: pytest modular_inference/tests/ -q
+
+  # Job 2: Build and test RustiFlow (Rust/eBPF submodule)
+  rustiflow:
+    name: RustiFlow (Rust/eBPF)
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code (with submodules)
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Setup Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: x86_64-unknown-linux-musl
+
+    - name: Cache Rust dependencies
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: RustiFlow
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libpcap-dev
+
+    - name: Build RustiFlow
+      run: |
+        cd RustiFlow
+        cargo build --release 2>&1 | tee build.log
+        if grep -i "error" build.log; then echo "Build failed"; exit 1; fi
+
+    - name: Run RustiFlow tests
+      run: |
+        cd RustiFlow
+        cargo test --lib --release 2>&1 | tee test.log
+        if grep -i "FAILED" test.log; then echo "Tests failed"; exit 1; fi
+
+    - name: Lint with Clippy
+      run: |
+        cd RustiFlow
+        cargo clippy --all-targets --all-features -- -D warnings 2>&1 || echo "⚠️ Clippy warnings (non-fatal)"
+
+  # Job 3: Submodule Python syntax + lint (sec-testbed, CBR_Research)
+  submodule-python:
+    name: Submodule Python Quality
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code (with submodules)
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install linters
+      run: |
+        python -m pip install --upgrade pip
+        pip install flake8 2>/dev/null || echo "⚠️ linters not critical"
+
+    - name: Python syntax check (sec-testbed)
+      run: python -m py_compile $(find sec-testbed -name "*.py" -type f 2>/dev/null | head -20) 2>&1 || echo "⚠️ Syntax issues (non-fatal)"
+
+    - name: Python syntax check (CBR_Research)
+      run: python -m py_compile $(find CBR_Research -name "*.py" -type f 2>/dev/null | head -20) 2>&1 || echo "⚠️ Syntax issues (non-fatal)"
+
+    - name: Flake8 (non-blocking)
+      run: flake8 sec-testbed CBR_Research --ignore=E501,W503 --max-line-length=100 2>&1 || echo "⚠️ flake8 issues (non-fatal)"
+
+  # Job 4: Documentation and configuration
+  checks:
+    name: Documentation & Configuration
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Verify key files exist
+      run: |
+        [ -f "BUILD.md" ] && echo "✅ BUILD.md" || echo "⚠️ BUILD.md missing"
+        [ -f "CLAUDE.md" ] && echo "✅ CLAUDE.md" || echo "⚠️ CLAUDE.md missing"
+        [ -f "requirements.txt" ] && echo "✅ requirements.txt" || (echo "❌ requirements.txt missing"; exit 1)
+        [ -f "datasets/README.md" ] && echo "✅ datasets/README.md" || (echo "❌ datasets/README.md missing"; exit 1)
+        [ -f "Makefile" ] && echo "✅ Makefile" || (echo "❌ Makefile missing"; exit 1)
+
+    - name: Verify Makefile targets
+      run: |
+        make help | grep -q "build" || (echo "❌ build target missing"; exit 1)
+        make help | grep -q "test"  || (echo "❌ test target missing"; exit 1)
+
+  # Job 5: Summary
+  summary:
+    name: Test Summary
+    runs-on: ubuntu-latest
+    needs: [modular-inference, rustiflow, submodule-python, checks]
+    if: always()
+
+    steps:
+    - name: Generate summary
+      run: |
+        echo "# 🧪 CI Summary" >> $GITHUB_STEP_SUMMARY
+        echo "- **modular_inference**: ${{ needs.modular-inference.result }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **RustiFlow**: ${{ needs.rustiflow.result }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Submodule Python**: ${{ needs.submodule-python.result }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Docs/Config**: ${{ needs.checks.result }}" >> $GITHUB_STEP_SUMMARY
+        if [ "${{ needs.modular-inference.result }}" = "failure" ] || [ "${{ needs.rustiflow.result }}" = "failure" ] || [ "${{ needs.checks.result }}" = "failure" ]; then
+          echo "⚠️ Pipeline has critical failures" >> $GITHUB_STEP_SUMMARY
+          exit 1
+        fi
+        echo "✅ All critical checks passed" >> $GITHUB_STEP_SUMMARY

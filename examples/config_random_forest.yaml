@@ -1,0 +1,33 @@
+# Example: RandomForest inference pipeline
+# Alternative to XGBoost for comparison
+# Suitable for: Model comparison studies
+
+name: random_forest_pipeline
+description: "RandomForest inference pipeline"
+run_id: example_rf_001
+
+ingester:
+  type: file
+  file_path: data/flows.jsonl
+  batch_size: 64
+
+preprocessor:
+  type: validator
+  feature_schema: cic_83
+
+reasoning:
+  type: noop
+
+inference_model:
+  type: random_forest
+  model_path: models/random_forest_model.joblib
+  feature_schema: cic_83
+
+postprocessor:
+  type: passthrough
+
+loggers:
+  - type: json
+    output_path: output/predictions_rf.jsonl
+  - type: sqlite
+    output_path: output/results.db

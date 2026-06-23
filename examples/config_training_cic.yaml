@@ -1,0 +1,36 @@
+# Training pipeline config — CIC feature set, XGBoost, time-ordered split
+# Run with:
+#   python3 -m modular_inference.training examples/config_training_cic.yaml \
+#       --pcap data/traffic.pcap --ground-truth data/labels.csv
+
+name: cic_xgboost_training
+description: "CIC-83 feature XGBoost classifier trained on PCAP + ground-truth CSV"
+feature_set: cic
+output_dir: output/training/cic
+
+extractor:
+  type: rustiflow
+  rustiflow_bin: rustiflow      # path to rustiflow binary (or "cargo run --release --")
+  active_timeout: 3600
+  idle_timeout: 120
+  skip_if_exists: false         # set true to reuse extracted CSV if run is interrupted
+
+labeler:
+  type: csv
+  time_tolerance_sec: 2.0       # ±2s clock-drift tolerance for timestamp matching
+
+splitter:
+  type: time                    # time = chronological; random = stratified random
+  test_ratio: 0.2
+
+trainer:
+  type: xgboost                 # xgboost | random_forest
+  n_estimators: 200
+  max_depth: 6
+  learning_rate: 0.05
+  random_state: 42
+
+publisher:
+  destinations:
+    - modular_inference/models  # auto-loaded by inference pipeline
+  publish_mode: copy

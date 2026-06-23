@@ -1,0 +1,15 @@
+{
+  "model_name": "xgboost_cic",
+  "feature_set": "cic",
+  "split_meta": {
+    "split_mode": "random",
+    "random_state": 42,
+    "train_rows": 1824941,
+    "test_rows": 456236
+  },
+  "joblib_path": "/home/dzakirm/Research/tesis-research/output/training/mqtt_cic/xgboost_cic.joblib",
+  "features_path": "/home/dzakirm/Research/tesis-research/output/training/mqtt_cic/xgboost_cic.features.json",
+  "metrics_path": "/home/dzakirm/Research/tesis-research/output/training/mqtt_cic/xgboost_cic.metrics.json",
+  "manifest_path": "/home/dzakirm/Research/tesis-research/output/training/mqtt_cic/xgboost_cic.manifest.json",
+  "json_path": "/home/dzakirm/Research/tesis-research/output/training/mqtt_cic/xgboost_cic.json"
+}

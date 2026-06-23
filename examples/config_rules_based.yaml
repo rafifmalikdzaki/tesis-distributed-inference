@@ -1,0 +1,35 @@
+# Example: Rules-based reasoning pipeline
+# No ML, only rule-based detection
+# Suitable for: Baseline and interpretability studies
+
+name: rules_only_pipeline
+description: "Rules-based reasoning pipeline"
+run_id: example_rules_001
+
+ingester:
+  type: file
+  file_path: data/flows.jsonl
+  batch_size: 64
+
+preprocessor:
+  type: validator
+  feature_schema: basic_5
+
+reasoning:
+  type: rules
+  feature_schema: basic_5
+
+inference_model:
+  type: xgboost
+  model_path: models/xgboost_model.pkl
+  feature_schema: cic_83
+
+postprocessor:
+  type: threshold
+  threshold: 0.5
+
+loggers:
+  - type: json
+    output_path: output/predictions_rules.jsonl
+  - type: sqlite
+    output_path: output/results.db

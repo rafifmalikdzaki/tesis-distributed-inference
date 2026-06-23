@@ -1,0 +1,21 @@
+# Development and testing dependencies
+pytest>=7.0.0
+pytest-cov>=4.0.0
+pytest-mock>=3.10.0
+
+# Core dependencies
+PyYAML>=6.0
+numpy>=1.20.0
+scikit-learn>=1.0.0
+xgboost>=1.5.0
+pyzmq>=22.0.0
+
+# Optional: ML libraries
+# torch>=1.9.0  # For neural networks (optional)
+# tensorflow>=2.6.0  # For alternative NN (optional)
+
+# Code quality
+black>=22.0.0
+flake8>=4.0.0
+mypy>=0.900
+isort>=5.10.0

@@ -1,0 +1,10 @@
+{
+  "feature_set": "cic",
+  "feature_columns": [
+    "src_ip",
+    "dst_ip",
+    "src_port",
+    "dst_port",
+    "proto"
+  ]
+}

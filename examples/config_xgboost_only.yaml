@@ -1,0 +1,33 @@
+# Example: XGBoost-only inference pipeline
+# Simple configuration with single ML model
+# Suitable for: Baseline IDS predictions
+
+name: xgboost_only_pipeline
+description: "XGBoost-only inference pipeline"
+run_id: example_xgb_001
+
+ingester:
+  type: file
+  file_path: data/flows.jsonl
+  batch_size: 64
+
+preprocessor:
+  type: validator
+  feature_schema: cic_83
+
+reasoning:
+  type: noop
+
+inference_model:
+  type: xgboost
+  model_path: models/xgboost_cic.json
+  feature_schema: cic_83
+
+postprocessor:
+  type: passthrough
+
+loggers:
+  - type: json
+    output_path: output/predictions.jsonl
+  - type: sqlite
+    output_path: output/results.db

@@ -1,0 +1,54 @@
+# Realtime local inference — pairs with RustiFlow capturing tcpreplay traffic
+# RustiFlow writes CSV to /tmp/rustiflow_live.csv; this config tails that file.
+#
+# Usage (3 terminals, all from repo root):
+#
+#   T1 (root): sudo RustiFlow/target/release/rustiflow \
+#                --features cic --output csv \
+#                --export-path /tmp/rustiflow_live.csv \
+#                --header \
+#                --early-export 5 \
+#                --active-timeout 60 --idle-timeout 10 \
+#                realtime lo
+#
+#   T2:        python3 -m modular_inference examples/config_realtime_local.yaml
+#
+#   T3 (root): sudo tcpreplay --intf1=lo --mbps=10 \
+#                datasets/MQTT-IoT/pcap_files/scan_A.pcap
+#
+# Stop T1 + T2 with Ctrl-C after tcpreplay finishes.
+
+name: realtime_local_pipeline
+description: "Local tcpreplay realtime inference via CSV tail"
+run_id: realtime_local_001
+
+ingester:
+  type: csv
+  file_path: /tmp/rustiflow_live.csv
+  batch_size: 64
+  tail: true
+  poll_interval: 0.5
+
+# NOTE: feature_schema is an informational label only. The real feature list
+# (95 cols) is auto-loaded from modular_inference/models/xgboost_cic.features.json.
+preprocessor:
+  type: validator
+  feature_schema: cic
+
+reasoning:
+  type: noop
+
+inference_model:
+  type: xgboost
+  model_path: modular_inference/models/xgboost_cic.json
+  feature_schema: cic
+  confidence_threshold: 0.5
+
+postprocessor:
+  type: passthrough
+
+loggers:
+  - type: json
+    output_path: output/realtime_local_predictions.jsonl
+  - type: sqlite
+    output_path: output/realtime_local_results.db
